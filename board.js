@@ -51,6 +51,9 @@ export class Board {
     this.hl = new Set();
     this.kbSq = null;
     this.uid = 'bd' + (++boardUid);
+    this.pieceEls = new Map(); // case → <img> : les pièces sont gardées d'un rendu à l'autre pour pouvoir glisser
+    this.lastSet = 0;
+    this.quick = false;
     el.classList.add('board');
     el.setAttribute('role', 'grid');
     el.setAttribute('aria-label', 'Échiquier');
@@ -63,6 +66,7 @@ export class Board {
     el.addEventListener('pointerdown', (e) => this.pointerDown(e));
     window.addEventListener('pointermove', (e) => this.pointerMove(e));
     window.addEventListener('pointerup', (e) => this.pointerUp(e));
+    window.addEventListener('pointercancel', () => this.pointerCancel());
     el.addEventListener('contextmenu', (e) => e.preventDefault());
     el.addEventListener('keydown', (e) => this.keyDown(e));
     el.addEventListener('blur', () => { this.kbSq = null; this.render(); });
@@ -79,7 +83,12 @@ export class Board {
     this.mark = mark;
     this.selected = null;
     this.hl.clear();
+    // Positions enchaînées très vite (flèche du clavier maintenue) : pas d'animation, l'affichage suit la touche.
+    const now = performance.now();
+    this.quick = now - this.lastSet < 100;
+    this.lastSet = now;
     this.render();
+    this.quick = false;
     if (lastMove) this.announceMove(lastMove[1], mark);
   }
   announceMove(sq, mark) {
@@ -143,22 +152,106 @@ export class Board {
     }
     this.sqLayer.innerHTML = sq;
     if (kbName) this.el.setAttribute('aria-activedescendant', `${this.uid}-${kbName}`); else this.el.removeAttribute('aria-activedescendant');
-    let pc = '';
-    for (const row of chess.board()) {
-      for (const p of row) {
-        if (!p) continue;
-        const { x, y } = this.coords(p.square);
-        pc += `<img class="piece" alt="" data-sq="${p.square}" draggable="false" src="pieces/${p.color}${p.type.toUpperCase()}.svg" style="left:${x * 12.5}%;top:${y * 12.5}%">`;
-      }
-    }
+    this.renderPieces(chess);
+    for (const old of this.pcLayer.querySelectorAll('.mark')) old.remove();
     if (this.mark) {
       const m = this.mark;
       const { x, y } = this.coords(m.sq);
       const left = Math.min((x + 1) * 12.5 - 3.9, 94.2), top = Math.max(y * 12.5 - 1.9, 0.3);
-      pc += `<span class="mark" title="${m.label}" aria-hidden="true" style="left:${left}%;top:${top}%;background:${m.color}">${m.sym}</span>`;
+      this.pcLayer.insertAdjacentHTML('beforeend', `<span class="mark" title="${m.label}" aria-hidden="true" style="left:${left}%;top:${top}%;background:${m.color}">${m.sym}</span>`);
     }
-    this.pcLayer.innerHTML = pc;
     this.renderArrows();
+  }
+
+  // Pièces : on garde les <img> d'un rendu à l'autre. Une pièce restée sur sa case ne bouge pas ;
+  // une pièce déplacée glisse depuis l'endroit où elle est affichée (même en pleine animation) ;
+  // une pièce prise s'efface en fondu.
+  renderPieces(chess) {
+    const old = this.pieceEls;
+    const next = new Map();
+    const moved = [];
+    for (const row of chess.board()) {
+      for (const p of row) {
+        if (!p) continue;
+        const code = p.color + p.type.toUpperCase();
+        const img = old.get(p.square);
+        if (img && img.dataset.code === code) {
+          old.delete(p.square);
+          next.set(p.square, img);
+          this.placePiece(img, p.square);
+        } else moved.push({ sq: p.square, code });
+      }
+    }
+    const boardRect = this.el.getBoundingClientRect();
+    // Trop de pièces à déplacer d'un coup (nouvelle partie, saut lointain) : on pose sans animer.
+    const animate = moved.length > 0 && moved.length <= 4 && !this.quick && boardRect.width > 0
+      && !matchMedia('(prefers-reduced-motion: reduce)').matches;
+    for (const { sq, code } of moved) {
+      const t = this.coords(sq);
+      let best = null, bestD = Infinity;
+      for (const [s, img] of old) {
+        if (img.dataset.code !== code) continue;
+        const c = this.coords(s);
+        const dd = (c.x - t.x) ** 2 + (c.y - t.y) ** 2;
+        if (dd < bestD) { bestD = dd; best = s; }
+      }
+      let img;
+      if (best) {
+        img = old.get(best);
+        old.delete(best);
+        if (animate) this.slidePiece(img, sq, boardRect); else this.placePiece(img, sq, true);
+      } else {
+        img = document.createElement('img');
+        img.className = 'piece';
+        img.alt = '';
+        img.draggable = false;
+        img.dataset.code = code;
+        img.src = `pieces/${code}.svg`;
+        this.placePiece(img, sq, true);
+        this.pcLayer.append(img);
+      }
+      img.dataset.sq = sq;
+      next.set(sq, img);
+    }
+    for (const img of old.values()) {
+      delete img.dataset.sq;
+      if (animate) {
+        img.classList.add('gone');
+        setTimeout(() => img.remove(), 260);
+      } else img.remove();
+    }
+    this.pieceEls = next;
+  }
+
+  // Pose une pièce sur sa case. Si elle y est déjà, on ne touche à rien (une glissade en cours continue).
+  placePiece(img, sq, reset = false) {
+    const { x, y } = this.coords(sq);
+    const left = x * 12.5 + '%', top = y * 12.5 + '%';
+    if (img.style.left === left && img.style.top === top && !reset) return;
+    img.style.left = left;
+    img.style.top = top;
+    img.style.transition = 'none';
+    img.style.transform = '';
+    img.classList.remove('moving');
+  }
+
+  // Glissade vers une case, depuis la position affichée : une nouvelle position arrivée pendant
+  // l'animation repart donc d'où la pièce se trouve vraiment, sans saut.
+  slidePiece(img, sq, boardRect) {
+    const size = boardRect.width / 8;
+    const r = img.getBoundingClientRect();
+    const fx = (r.left - boardRect.left) / size, fy = (r.top - boardRect.top) / size;
+    const t = this.coords(sq);
+    img.style.transition = 'none';
+    img.style.left = t.x * 12.5 + '%';
+    img.style.top = t.y * 12.5 + '%';
+    img.style.transform = `translate(${(fx - t.x) * 100}%, ${(fy - t.y) * 100}%)`;
+    img.classList.add('moving');
+    void img.offsetWidth; // fixe le point de départ avant de lancer la transition
+    img.style.transition = 'transform var(--dur-move) var(--ease-out)';
+    img.style.transform = '';
+    clearTimeout(img.movingTimer);
+    img.movingTimer = setTimeout(() => img.classList.remove('moving'), 260);
   }
 
   renderArrows() {
@@ -215,10 +308,16 @@ export class Board {
     if (this.canMoveFrom(sq)) {
       this.selected = sq;
       this.render();
-      const img = this.pcLayer.querySelector(`[data-sq="${sq}"]`);
+      const img = this.pieceEls.get(sq);
       if (img) {
-        this.drag = { from: sq, img, startX: e.clientX, startY: e.clientY, moved: false };
+        const size = this.el.getBoundingClientRect().width / 8;
+        // Au doigt, la pièce glissée grossit et passe au-dessus du doigt : on voit ce qu'on déplace et où.
+        const touch = e.pointerType === 'touch';
+        this.drag = { from: sq, img, startX: e.clientX, startY: e.clientY, moved: false, lift: touch ? size * 0.55 : 0, scale: touch ? 1.45 : 1 };
+        img.style.transition = 'none';
+        img.classList.remove('moving');
         img.classList.add('dragging');
+        try { this.el.setPointerCapture(e.pointerId); } catch { /* pointeur déjà relâché */ }
       }
       e.preventDefault();
     } else if (this.selected) {
@@ -231,7 +330,36 @@ export class Board {
     const d = this.drag;
     const dx = e.clientX - d.startX, dy = e.clientY - d.startY;
     if (Math.abs(dx) + Math.abs(dy) > 3) d.moved = true;
-    d.img.style.transform = `translate(${dx}px, ${dy}px)`;
+    if (!d.moved) return;
+    d.img.style.transform = d.scale === 1 ? `translate(${dx}px, ${dy}px)` : `translate(${dx}px, ${dy - d.lift}px) scale(${d.scale})`;
+  }
+  // Le navigateur reprend le geste (défilement, notification) : la pièce revient à sa case.
+  pointerCancel() {
+    this.drawing = null;
+    if (!this.drag) return;
+    const d = this.drag;
+    this.drag = null;
+    this.returnPiece(d.img);
+  }
+  // Retour en glissant vers la case de départ (coup refusé ou geste annulé), au lieu d'un saut.
+  returnPiece(img) {
+    img.classList.remove('dragging');
+    img.style.transition = 'transform var(--dur-move) var(--ease-out)';
+    img.style.transform = '';
+  }
+  isLegal(from, to) {
+    return chessAt(this.fen).moves({ square: from, verbose: true }).some((m) => m.to === to);
+  }
+  // Pièce lâchée sur une case légale : elle y reste tout de suite (pas d'aller-retour en attendant
+  // la nouvelle position). Si le coup est ensuite refusé, le rendu suivant la fait revenir en glissant.
+  dropAt(img, from, to) {
+    const victim = this.pieceEls.get(to);
+    if (victim && victim !== img) victim.remove();
+    img.classList.remove('dragging');
+    this.pieceEls.delete(from);
+    this.pieceEls.set(to, img);
+    img.dataset.sq = to;
+    this.placePiece(img, to, true);
   }
   pointerUp(e) {
     if (this.drawing) {
@@ -244,12 +372,14 @@ export class Board {
     if (!this.drag) return;
     const d = this.drag;
     this.drag = null;
-    d.img.style.transform = '';
-    d.img.classList.remove('dragging');
     const sq = this.squareAt(e.clientX, e.clientY);
-    if (d.moved && sq && sq !== d.from) {
-      if (!this.tryMove(d.from, sq)) { this.selected = null; this.render(); }
+    if (d.moved && sq && sq !== d.from && this.isLegal(d.from, sq)) {
+      this.dropAt(d.img, d.from, sq);
+      this.tryMove(d.from, sq);
+      return;
     }
+    this.returnPiece(d.img);
+    if (d.moved && sq && sq !== d.from) { this.selected = null; this.render(); }
   }
 
   tryMove(from, to) {

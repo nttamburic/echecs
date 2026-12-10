@@ -109,7 +109,8 @@
   --sq-red-dark:   #D4705F;
   --sq-blue-light: #CFE0F3;
   --sq-blue-dark:  #7FA3CC;
-  --sq-dot:        rgba(27, 36, 51, .22);   /* point de coup légal, anneau de prise */
+  --sq-sel:        rgba(52, 102, 163, .38); /* voile de la case sélectionnée */
+  --sq-dot:        rgba(27, 36, 51, .30);   /* point de coup légal, anneau de prise */
   --sq-ring:       rgba(255, 255, 255, .85);
   --arrow-best:    #1F6F5C;   /* meilleur coup / coup prévu */
   --arrow-threat:  #B4501A;   /* menace */
@@ -156,6 +157,8 @@
   --dur-flash: 300ms;
   --dur-slow: 320ms;
   --ease: cubic-bezier(.2, .8, .2, 1);
+  --ease-out:    cubic-bezier(.23, 1, .32, 1);   /* entrées, sorties, pièces qui glissent */
+  --ease-drawer: cubic-bezier(.32, .72, 0, 1);   /* tiroir, feuille mobile */
 
   /* ---- Empilement -------------------------------------------------- */
   --z-sidebar: 50; --z-sheet: 80; --z-modal: 90; --z-toast: 100;
@@ -171,11 +174,11 @@
 }
 
 /* ---- Thèmes d'échiquier (Paramètres › Interface) ------------------- */
-[data-board="tournoi"]  { --sq-light: #ebecd0; --sq-dark: #779556; --sq-last-light: #f5f682; --sq-last-dark: #b9ca43; }
-[data-board="ardoise"]  { --sq-light: #dee3e6; --sq-dark: #8ca2ad; --sq-last-light: #e4ea9c; --sq-last-dark: #a8b86d; }
-[data-board="sable"]    { --sq-light: #f0d9b5; --sq-dark: #b58863; --sq-last-light: #f3e27a; --sq-last-dark: #cdac4c; }
-[data-board="graphite"] { --sq-light: #d4d6d1; --sq-dark: #7d837b; --sq-last-light: #e6e8a4; --sq-last-dark: #a6ad6f; }
-[data-board="sauge"]    { --sq-light: #e6e9dd; --sq-dark: #9aab8f; --sq-last-light: #eef0a8; --sq-last-dark: #bccb7c; }
+[data-board="tournoi"]  { --sq-light: #ebecd0; --sq-dark: #779556; --sq-last-light: #f5f682; --sq-last-dark: #b9ca43; --sq-sel: rgba(246, 230, 70, .6); }
+[data-board="ardoise"]  { --sq-light: #dee3e6; --sq-dark: #8ca2ad; --sq-last-light: #e4ea9c; --sq-last-dark: #a8b86d; --sq-sel: rgba(20, 85, 30, .45); }
+[data-board="sable"]    { --sq-light: #f0d9b5; --sq-dark: #b58863; --sq-last-light: #f3e27a; --sq-last-dark: #cdac4c; --sq-sel: rgba(20, 85, 30, .45); }
+[data-board="graphite"] { --sq-light: #d4d6d1; --sq-dark: #7d837b; --sq-last-light: #e6e8a4; --sq-last-dark: #a6ad6f; --sq-sel: rgba(20, 85, 30, .45); }
+[data-board="sauge"]    { --sq-light: #e6e9dd; --sq-dark: #9aab8f; --sq-last-light: #eef0a8; --sq-last-dark: #bccb7c; --sq-sel: rgba(20, 85, 30, .45); }
 
 /* ---- Points de rupture (pour mémoire : les @media ne lisent pas les variables)
    mobile          : (max-width: 760px)

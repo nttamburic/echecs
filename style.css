@@ -152,7 +152,7 @@ a.btn { text-decoration: none; }
 .board .sq.light { background: var(--light); } .board .sq.dark { background: var(--dark); }
 .board .sq.last.light { background: var(--sq-last-light); } .board .sq.last.dark { background: var(--sq-last-dark); }
 .board .sq .tint { position: absolute; inset: 0; opacity: .5; }
-.board .sq.sel { box-shadow: inset 0 0 0 100px rgba(20, 85, 30, .45); }
+.board .sq.sel { box-shadow: inset 0 0 0 100px var(--sq-sel); }
 .board .sq.hl.light { background: var(--sq-red-light); } .board .sq.hl.dark { background: var(--sq-red-dark); }
 .board .rowc { display: contents; }
 .board:focus { outline: none; }
@@ -167,6 +167,8 @@ a.btn { text-decoration: none; }
 .board .coord.rank { left: 3px; top: 2px; } .board .coord.file { right: 4px; bottom: 1px; }
 .board .sq.light .coord { color: var(--dark); } .board .sq.dark .coord { color: var(--light); }
 .board .piece { position: absolute; width: 12.5%; height: 12.5%; cursor: grab; z-index: 2; pointer-events: none; }
+.board .piece.moving { z-index: 3; } /* la pièce qui glisse passe au-dessus des autres */
+.board .piece.gone { opacity: 0; transition: opacity var(--dur-fast) var(--ease-out); } /* pièce prise */
 .board .piece.dragging { z-index: 10; cursor: grabbing; filter: drop-shadow(0 4px 6px rgba(27, 36, 51, 0.24)); }
 .board .mark { position: absolute; z-index: 4; width: 5.5%; height: 5.5%; border-radius: 50%; display: flex; align-items: center; justify-content: center;
   font-weight: 800; font-size: 2.5cqw; line-height: 1; letter-spacing: -.5px; box-shadow: var(--badge-ring); color: var(--cls-on); pointer-events: none; }
