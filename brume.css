@@ -151,7 +151,12 @@ input.sw:checked { background: var(--ink); }
 /* ---- Table de jeu : échiquier, barre d'évaluation, panneau ---------- */
 .board { border-radius: var(--r); }
 #evalbar, .evalbar { border-radius: var(--r-pill); box-shadow: inset 0 0 0 1.5px var(--ink); }
-#evalbar .label, .evalbar .label { font-family: var(--font-mono); font-weight: 500; font-size: 11px; }
+#evalbar .label, .evalbar .label { font-family: var(--font-mono); font-weight: 500; font-size: 11px; white-space: nowrap; }
+/* Barre étroite (tablette, téléphone) : 24 px et chiffres resserrés, pour lire « +0,2 » en entier. */
+@media (max-width: 1279px) {
+  :root { --eval-w: 24px; }
+  #evalbar .label, .evalbar .label { font-size: 9.5px; letter-spacing: -.04em; }
+}
 #evalbar .label.on-white, .evalbar .label.on-white { color: var(--ink); }
 #evalbar .label.on-black, .evalbar .label.on-black { color: var(--on-ink); }
 .panel { background: var(--surface-1); box-shadow: var(--shadow-card); border: 0; }

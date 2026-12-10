@@ -1,7 +1,8 @@
 /* Module « Étude » : liste des études et atelier à trois colonnes façon Lichess. */
 :root {
-  --st-g-good: #5ab563; --st-g-mistake: #e69f00; --st-g-brilliant: #22ac9b;
-  --st-g-blunder: #e0503c; --st-g-interesting: #d96fb0; --st-g-dubious: #56b4e9;
+  /* Symboles d'annotation PGN : mêmes teintes que les classes de coups (AA sur blanc). */
+  --st-g-good: var(--cls-tresbon); --st-g-mistake: var(--cls-erreur); --st-g-brilliant: var(--cls-brillant);
+  --st-g-blunder: var(--cls-gaffe); --st-g-interesting: #7B3F8C; --st-g-dubious: var(--cls-imprecision);
 }
 
 /* ------------------------------------------------------------------ liste des études */

@@ -20,7 +20,7 @@ import {
 } from './openings.js';
 import { Chess } from '../vendor/chess.js';
 import { coverageOf, cachedCoverage, covN, THRESHOLDS, pct, coverageKey } from './openings-coverage.js';
-import { classifyGame, CLASSES, fmtScore, winPct } from '../analysis.js';
+import { classifyGame, CLASSES, fmtScore, evalBarText, winPct } from '../analysis.js';
 import { stashPlay } from './play.js';
 import { miniBoard } from './setup.js';
 import { frOpening } from './opening-names.js';
@@ -1594,7 +1594,8 @@ function drawBar(fen, eng) {
   bar.classList.toggle('flipped', E.board.orientation === 'b');
   bar.querySelector('.white').style.height = wp + '%';
   const lb = bar.querySelector('.label');
-  lb.textContent = label;
+  lb.textContent = evalBarText(label);
+  lb.title = label;
   lb.className = 'label ' + (wp >= 50 ? 'on-white' : 'on-black');
 }
 

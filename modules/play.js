@@ -3,7 +3,7 @@
 // reprendre après un rechargement. Stockfish (Boost PC ou navigateur) sert à l'aide, aux flèches et à la barre d'évaluation.
 import { Chess } from '../vendor/chess.js';
 import { Board } from '../board.js';
-import { fmtScore, winPct, epd } from '../analysis.js';
+import { fmtScore, evalBarText, winPct, epd } from '../analysis.js';
 import { $, esc, uciOf, local, toast, keyActivate } from '../core/ui.js';
 import { analyzePosition, analysisSettings, maxTime } from '../core/engine.js';
 import { maiaMove, loadMaia, maiaModel, setMaiaProgress, MAIA_MODELS } from '../core/maia.js';
@@ -403,7 +403,7 @@ function render() {
     bar.classList.toggle('flipped', flipped);
     bar.querySelector('.white').style.height = wp + '%';
     const lab = bar.querySelector('.label');
-    lab.textContent = label.length > 4 ? label.replace(/,\d$/, '') : label; // la barre est étroite : « +11,4 » → « +11 »
+    lab.textContent = evalBarText(label);
     lab.title = label;
     lab.className = 'label ' + (wp >= 50 ? 'on-white' : 'on-black');
   }

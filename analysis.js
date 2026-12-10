@@ -181,6 +181,10 @@ export function summarize(moves, results) {
   return s;
 }
 
+// Étiquette de la barre d'évaluation : la barre est étroite, « +11,4 » devient « +11 », « Gain (TB) » « +TB ».
+export const evalBarText = (label) => (/TB/.test(label) ? (label.startsWith('Gain') ? '+TB' : '−TB')
+  : label.length > 4 ? label.replace(/,\d$/, '') : label);
+
 // Score lisible (format.js) : +1,3 · −0,4 · M3 · −M2
 export function fmtScore(score) {
   if (!score) return '';

@@ -3,7 +3,7 @@ import { initSheet } from '../core/sheet.js';
 import { fmtGameDate, fmtPct } from '../core/format.js';
 import { Chess } from '../vendor/chess.js';
 import { Board } from '../board.js';
-import { classifyMove, classifyGame, summarize, CLASSES, SUMMARY_ORDER, fmtScore, winPct, epd } from '../analysis.js';
+import { classifyMove, classifyGame, summarize, CLASSES, SUMMARY_ORDER, fmtScore, evalBarText, winPct, epd } from '../analysis.js';
 import { frSan, explainMove } from '../explain.js';
 import { frOpening } from './opening-names.js';
 import { $, esc, fr1, uciOf, local, toast, badge, keyActivate } from '../core/ui.js';
@@ -994,7 +994,8 @@ function renderGame() {
   const flipped = board.orientation === 'b';
   $('#evalbar').classList.toggle('flipped', flipped);
   $('#evalbar').style.setProperty('--wp', wp + '%');
-  $('#evalbar .label').textContent = label;
+  $('#evalbar .label').textContent = evalBarText(label);
+  $('#evalbar .label').title = label;
   $('#evalbar .label').className = 'label ' + (wp >= 50 ? 'on-white' : 'on-black');
 
   // joueurs
