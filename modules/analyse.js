@@ -1,6 +1,6 @@
 // Module « Analyse » : liste des parties chess.com et Lichess, et analyse détaillée d'une partie.
 import { initSheet } from '../core/sheet.js';
-import { fmtGameDate, fmtPct } from '../core/format.js';
+import { fmtGameDate, fmtInt, fmtPct } from '../core/format.js';
 import { Chess } from '../vendor/chess.js';
 import { Board } from '../board.js';
 import { classifyMove, classifyGame, summarize, CLASSES, SUMMARY_ORDER, fmtScore, evalBarText, winPct, epd } from '../analysis.js';
@@ -119,7 +119,7 @@ export async function loadGames({ force = false } = {}) {
   const li = { ...S.lichess };
   if (!user && !li.pseudo) return;
   S.games = [];
-  S.shown = 100;
+  S.page = 0;
   S.err = '';
   S.errLi = '';
   S.busy = true;
@@ -206,10 +206,15 @@ function renderCadences() {
   });
 }
 
+const PAGE = 50;
+const filtresActifs = () => !!($('#filter').value.trim() || S.tc || $('#op').value || S.site || $('#hist-res').value);
+function reinitialiserFiltres() { $('#filter').value = ''; $('#op').value = ''; $('#hist-res').value = ''; setTc(''); setSite(''); S.page = 0; renderList(); }
+
 function renderList() {
   const q = $('#filter').value.trim().toLowerCase();
   const tc = S.tc;
   const op = $('#op').value;
+  const resF = $('#hist-res').value;
   renderOpeningFilter();
   renderCadences();
   const list = S.games.filter((g) => {
@@ -219,41 +224,50 @@ function renderList() {
       const name = S.index[g.id] && S.index[g.id].opening;
       if (!name || (op[0] === 'f' ? family(name) !== op.slice(2) : name !== op.slice(2))) return false;
     }
+    if (resF && resultFor(g, S.user).cls !== resF) return false;
     if (q) {
       const opp = (couleurDe(g, S.user) === 'w' ? g.black.name : g.white.name).toLowerCase();
-      if (!opp.includes(q)) return false;
+      const name = S.index[g.id] && S.index[g.id].opening;
+      if (!opp.includes(q) && !(name && (frOpening(name) || name).toLowerCase().includes(q))) return false;
     }
     return true;
   });
-  const rows = list.slice(0, S.shown).map((g) => {
+  const pages = Math.max(1, Math.ceil(list.length / PAGE));
+  S.page = Math.min(S.page || 0, pages - 1);
+  const debut = S.page * PAGE;
+  const rows = list.slice(debut, debut + PAGE).map((g) => {
     const meWhite = couleurDe(g, S.user) === 'w';
     const opp = meWhite ? g.black : g.white;
     const me = meWhite ? g.white : g.black;
     const res = resultFor(g, S.user);
     const a = S.index[g.id];
-    let acc = '';
-    if (a) {
+    let acc = '<span class="muted">—</span>', ana = '<span class="hi-attente">À analyser</span>';
+    if (a && a.complete) {
       const myAcc = meWhite ? a.accW : a.accB;
-      acc = a.complete ? `<span class="acc">${fmtPct(myAcc, 1)}</span>` : '<span class="acc partial">en cours</span>';
-    }
+      acc = `<span class="hi-jauge"><i aria-hidden="true"><b style="width:${Math.max(0, Math.min(100, myAcc)).toFixed(0)}%"></b></i><span class="acc mono">${fmtPct(myAcc)}</span></span>`;
+      const f = meWhite ? a.fautesW : a.fautesB;
+      ana = `<span class="muted">${f == null ? 'Analysée' : f === 0 ? 'Aucune faute' : `${f} faute${f > 1 ? 's' : ''}`}</span>`;
+    } else if (a) { acc = '<span class="muted">—</span>'; ana = '<span class="hi-attente encours">En cours</span>'; }
+    const ouv = a && a.opening ? esc(frOpening(a.opening) || a.opening) : '';
     const when = fmtGameDate(g.end * 1000);
     const tcl = TIME_FR[g.timeClass] || esc(g.timeClass);
     const site = S.lichess.pseudo ? SITES[siteDe(g)] : '';
     const label = `${when}, ${tcl}${site ? ` sur ${site}` : ''}, contre ${opp.name} (${opp.rating}), ${res.txt}${a && a.complete ? `, précision ${fmtPct(meWhite ? a.accW : a.accB, 1)}` : ''}. Ouvrir la partie.`;
     return `<tr role="row" class="grow" data-id="${esc(g.id)}" tabindex="0" aria-label="${esc(label)}">
-      <td role="cell" class="c-date">${when}</td>
+      <td role="cell" class="c-date mono">${when}</td>
       <td role="cell" class="c-tc">${tcl}${site ? ` <span class="csite muted">${site}</span>` : ''}</td>
-      <td role="cell" class="c-me"><img class="cdot" src="pieces/${meWhite ? 'wK' : 'bK'}.svg" alt="${meWhite ? 'Blancs' : 'Noirs'}" width="20" height="20">${esc(me.rating)}</td>
-      <td role="cell" class="c-opp opp">${esc(opp.name)} <span class="muted">(${esc(opp.rating)})</span></td>
-      <td role="cell" class="c-res"><span class="rpill ${res.cls}"><span aria-hidden="true">${res.sym}</span> ${res.txt}</span>${res.how ? ` <span class="muted small rhow">${res.how}</span>` : ''}</td>
-      <td role="cell" class="c-acc">${acc}</td></tr>`;
+      <td role="cell" class="c-opp opp"><img class="cdot" src="pieces/${meWhite ? 'wK' : 'bK'}.svg" alt="" title="${meWhite ? 'Vous aviez les Blancs' : 'Vous aviez les Noirs'}" width="16" height="16"><b>${esc(opp.name)}</b> <span class="mono muted">${esc(fmtInt(opp.rating))}</span></td>
+      <td role="cell" class="c-res"><span class="hi-res ${res.cls}" title="${res.txt}${res.how ? ` (${res.how})` : ''}">${res.txt[0]}</span></td>
+      <td role="cell" class="c-acc">${acc}</td>
+      <td role="cell" class="c-ouv">${ouv}</td>
+      <td role="cell" class="c-ana">${ana}</td></tr>`;
   });
   let html = rows.join('');
   const st = $('#hist-state');
   let state = '';
   if (!S.games.length) {
     if ((S.err || S.errLi) && !S.busy) state = `<div role="alert" class="hs err"><strong>Impossible de récupérer les parties.</strong><span class="muted">${esc([S.err, S.errLi].filter(Boolean).join(' · '))}</span><button class="btn" id="hs-retry">Réessayer</button></div>`;
-    else if (S.busy) html = Array.from({ length: 6 }, () => '<tr role="row" class="skel" aria-hidden="true"><td role="cell" colspan="6"><span></span></td></tr>').join('');
+    else if (S.busy) html = Array.from({ length: 6 }, () => '<tr role="row" class="skel" aria-hidden="true"><td role="cell" colspan="7"><span></span></td></tr>').join('');
     else if (aUnPseudo(S.user)) state = '<div class="hs"><strong>Aucune partie pour le moment.</strong><span class="muted">Récupérez vos parties terminées.</span><button class="btn primary" id="hs-load">Actualiser</button></div>';
   } else if (!list.length) {
     state = '<div class="hs"><strong>Aucune partie ne correspond.</strong><span class="muted">Essayez d\'élargir les filtres.</span><button class="btn" id="hs-reset">Réinitialiser les filtres</button></div>';
@@ -265,10 +279,34 @@ function renderList() {
   const bind = (id, fn) => { const b = $(id); if (b) b.onclick = fn; };
   bind('#hs-retry', () => { S.loading = loadGames({ force: true }); });
   bind('#hs-load', () => { S.loading = loadGames({ force: true }); });
-  bind('#hs-reset', () => { $('#filter').value = ''; $('#op').value = ''; setTc(''); setSite(''); S.shown = 100; renderList(); });
-  $('#more').classList.toggle('hidden', list.length <= S.shown);
-  $('#count').textContent = S.games.length ? `${list.length} partie${list.length > 1 ? 's' : ''}` : '';
+  bind('#hs-reset', reinitialiserFiltres);
+  const filtre = filtresActifs();
+  $('#count').innerHTML = S.games.length ? `<b class="mono">${fmtInt(list.length)}</b> partie${list.length > 1 ? 's' : ''}${filtre ? ` correspond${list.length > 1 ? 'ent' : ''}` : ''}` : '';
+  $('#hist-reset').hidden = !filtre;
+  $('#hist-pages').hidden = list.length <= PAGE;
+  $('#hist-range').textContent = list.length ? `${fmtInt(debut + 1)}–${fmtInt(Math.min(list.length, debut + PAGE))} sur ${fmtInt(list.length)}` : '';
+  $('#hist-prev').disabled = S.page === 0;
+  $('#more').disabled = S.page >= pages - 1;
+  $('#hist-total').textContent = S.games.length ? `${fmtInt(S.games.length)} parties · ` : '';
+  renderEnsuite();
   renderBatch();
+}
+
+// « Et ensuite » : revoir la dernière défaite analysée, les statistiques, rejouer ses erreurs.
+function renderEnsuite() {
+  const liens = [];
+  const perdue = S.games.find((g) => resultFor(g, S.user).cls === 'loss' && S.index[g.id]?.complete);
+  if (perdue) {
+    const blanc = couleurDe(perdue, S.user) === 'w';
+    const f = blanc ? S.index[perdue.id].fautesW : S.index[perdue.id].fautesB;
+    const adv = (blanc ? perdue.black : perdue.white).name;
+    liens.push(`<a href="#/game/${encodeURIComponent(perdue.id)}">${f ? `Revoir les ${f} faute${f > 1 ? 's' : ''} contre ${esc(adv)}` : `Revoir la défaite contre ${esc(adv)}`}</a>`);
+  }
+  if (Object.values(S.index).some((a) => a.complete)) liens.push('<a href="#/revision/seance">Rejouer mes erreurs</a>');
+  if (S.games.length) liens.push('<a href="#/stats">Voir mes statistiques</a>');
+  const sec = $('#hist-ensuite');
+  sec.hidden = !liens.length;
+  sec.querySelector('.pg-ensuite-liens').innerHTML = liens.join('<span class="muted" aria-hidden="true">·</span>');
 }
 
 async function loadIndex() {
@@ -293,7 +331,7 @@ function renderOpeningFilter() {
     e.n++;
     if (name !== f) e.vars.set(name, (e.vars.get(name) || 0) + 1);
   }
-  let html = '<option value="">Toutes ouvertures</option>';
+  let html = '<option value="">Ouverture : toutes</option>';
   for (const [f, e] of [...fams].sort((a, b) => b[1].n - a[1].n || a[0].localeCompare(b[0]))) {
     html += `<option value="f:${esc(f)}">${esc(frOpening(f))} (${e.n})</option>`;
     for (const [v, n] of [...e.vars].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))) {
@@ -341,9 +379,10 @@ const inPeriod = (game, period) => period === 'all' || game.end * 1000 >= Date.n
 function renderBatch() {
   const b = S.batch;
   const btn = $('#multi');
-  btn.textContent = b ? 'Arrêter l\'analyse' : 'Analyse multiple';
-  btn.disabled = !b && !S.games.length;
-  btn.title = b ? 'Arrêter l\'analyse multiple (ce qui est déjà analysé est conservé)' : S.games.length ? 'Analyser plusieurs parties d\'un coup' : 'Récupérez d\'abord vos parties (Actualiser)';
+  const todo = S.games.filter(needsAnalysis).length;
+  btn.disabled = !b && !todo;
+  $('#hist-todo').hidden = !!b || !todo;
+  $('#hist-todo-n').textContent = todo > 1 ? `${fmtInt(todo)} parties ne sont pas encore analysées.` : 'Une partie n’est pas encore analysée.';
   const el = $('#batch-progress');
   el.classList.toggle('hidden', !b);
   if (!b) return;
@@ -634,12 +673,13 @@ async function analyzeFreeMove(g, i) {
   if (S.g === g) renderGame();
 }
 
+const fautes = (c = {}) => (c.mistake || 0) + (c.miss || 0) + (c.blunder || 0);
 async function saveAnalysis(g) {
   if (g.discard || g.free) return; // historique effacé pendant l'analyse / analyse libre (jamais sauvegardée)
   const s = g.summary;
   const analyzed = g.positions.filter(Boolean).length;
   const summary = {
-    accW: s.w.accuracy, accB: s.b.accuracy,
+    accW: s.w.accuracy, accB: s.b.accuracy, fautesW: fautes(s.w.counts), fautesB: fautes(s.b.counts),
     complete: analyzed === g.moves.length, analyzed, total: g.moves.length, date: Date.now(),
     month: g.game.month, end: g.game.end, white: g.game.white.name, black: g.game.black.name,
     opening: g.openingAt[g.openingAt.length - 1] || null, // ouverture jouée (nom, sans code ECO)
@@ -1541,13 +1581,23 @@ export async function init() {
   S.live = local.get('liveEval', '0') === '1';
   showUser();
   $('#load').onclick = () => { S.loading = loadGames({ force: true }); };
-  $('#hist-site').onchange = (e) => { S.site = e.target.value; S.shown = 100; renderList(); };
-  $('#filter').oninput = () => { S.shown = 100; renderList(); };
-  document.querySelectorAll('#tc .chip').forEach((c) => { c.onclick = () => { setTc(c.dataset.tc); S.shown = 100; renderList(); }; });
-  $('#op').onchange = () => { S.shown = 100; renderList(); };
+  $('#hist-site').onchange = (e) => { S.site = e.target.value; S.page = 0; renderList(); };
+  $('#filter').oninput = () => { S.page = 0; renderList(); };
+  document.querySelectorAll('#tc .chip').forEach((c) => { c.onclick = () => { setTc(c.dataset.tc); S.page = 0; renderList(); }; });
+  $('#op').onchange = () => { S.page = 0; renderList(); };
   $('#multi').onclick = openMultiDialog;
   $('#clear-hist').onclick = clearHistory;
-  $('#more').onclick = () => { S.shown += 200; renderList(); };
+  const allerPage = (d) => { S.page += d; renderList(); $('#home-view .hi-liste').scrollIntoView({ block: 'start' }); };
+  $('#more').onclick = () => allerPage(1);
+  $('#hist-prev').onclick = () => allerPage(-1);
+  $('#hist-res').onchange = () => { S.page = 0; renderList(); };
+  $('#hist-reset').onclick = reinitialiserFiltres;
+  const menu = $('#hist-menu'), plus = $('#hist-more');
+  const fermerMenu = () => { menu.hidden = true; plus.setAttribute('aria-expanded', 'false'); };
+  plus.onclick = (e) => { e.stopPropagation(); const ouvrir = menu.hidden; menu.hidden = !ouvrir; plus.setAttribute('aria-expanded', String(ouvrir)); if (ouvrir) menu.querySelector('[role="menuitem"]').focus(); };
+  menu.addEventListener('keydown', (e) => { if (e.key === 'Escape') { fermerMenu(); plus.focus(); } });
+  document.addEventListener('click', (e) => { if (!menu.hidden && !menu.contains(e.target)) fermerMenu(); });
+  menu.addEventListener('click', fermerMenu);
   $('#games tbody').onclick = (e) => {
     const tr = e.target.closest('tr[data-id]');
     if (tr) location.hash = '#/game/' + encodeURIComponent(tr.dataset.id);

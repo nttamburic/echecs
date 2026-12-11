@@ -1,7 +1,7 @@
 // Tests des calculs de la page d'accueil (core/accueil.js).
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { aAnalyser, dernierElo, dernieresParties, puzzlesDus, resultatsRecents, taches } from '../core/accueil.js';
+import { aAnalyser, dernierElo, dernieresParties, dureeTotale, puzzlesDus, resultatsRecents, taches, tendances } from '../core/accueil.js';
 
 const NOW = Date.UTC(2026, 10, 26, 12);
 const jeu = (id, joursAvant, blanc, resultat, rating = 1200, timeClass = 'rapid') => {
@@ -46,4 +46,23 @@ test('Accueil · seules les activités avec quelque chose à faire sont listées
   assert.equal(liste[1].titre, 'Puzzle à revoir');
   assert.equal(liste[1].href, '#/puzzles/recommend/mix');
   assert.equal(liste[3].href, null);
+});
+
+test('Accueil · durée estimée des tâches, sans compter l’analyse des parties', () => {
+  const liste = taches({ ouvertures: { dus: 6, nouveaux: 2, repertoires: 1 }, puzzles: { n: 0 }, erreurs: 12, woodpecker: { cycle: 1, cycles: 5, faits: 2, total: 18, delai: 28 }, parties: 3 });
+  assert.deepEqual(liste.map((t) => t.minutes), [4, 12, 12, null]);
+  assert.equal(dureeTotale(liste), 28);
+});
+
+test('Accueil · tendances : Elo de la dernière cadence et précision sur 30 jours', () => {
+  const jeux = [jeu('v', 40, true, 'win', 1500), jeu('a', 20, true, 'win', 1520), jeu('b', 10, false, 'win', 1540), jeu('c', 1, true, 'win', 1555), jeu('z', 2, true, 'win', 1300, 'blitz')];
+  const index = { v: { complete: true, accW: 70 }, a: { complete: true, accW: 80 }, c: { complete: true, accW: 84 } };
+  const t = tendances(jeux, index, 'moi', NOW);
+  assert.equal(t.elo.cadence, 'rapid');
+  assert.equal(t.elo.valeur, 1555);
+  assert.equal(t.elo.delta, 55);
+  assert.deepEqual(t.elo.serie, [1500, 1520, 1540, 1555]);
+  assert.equal(t.precision.valeur, 82);
+  assert.equal(t.precision.delta, 12);
+  assert.equal(tendances([], {}, 'moi', NOW).elo, null);
 });

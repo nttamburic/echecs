@@ -15,6 +15,7 @@
 <link rel="stylesheet" href="home.css">
 <link rel="stylesheet" href="brume.css">
 <link rel="stylesheet" href="nav.css">
+<link rel="stylesheet" href="pages.css">
 </head>
 <body>
 <a href="#content" class="skip" id="skip">Aller au contenu</a>
@@ -41,26 +42,39 @@
 </div>
 <main id="accueil-view" class="view page"></main>
 <main id="stats-view" class="view hidden page"></main>
-<main id="home-view" class="view hidden page">
-  <header class="hist-head">
-    <div>
+<main id="home-view" class="view hidden page hi">
+  <header class="pg-head">
+    <div class="pg-titre">
+      <nav aria-label="Fil d’Ariane" class="lbl-up pg-ariane"><a href="#/games">Mes parties</a> › <span aria-current="page">Historique</span></nav>
       <h1>Historique</h1>
-      <p class="hist-sub muted"><span id="hist-user"></span></p>
+      <p class="muted"><span id="hist-total"></span><span id="hist-user"></span></p>
     </div>
-    <div class="stack">
-      <button id="multi" class="btn primary" disabled>Analyse multiple</button>
-      <button id="load" class="btn">Actualiser</button>
-      <button id="clear-hist" class="btn danger">Effacer l'historique</button>
+    <div class="pg-actions">
+      <button id="load" class="btn" type="button"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 5v6h-6"/></svg>Importer les nouvelles</button>
+      <div class="hi-menu">
+        <button id="hist-more" class="btn hi-more" type="button" aria-label="Plus d’actions" aria-haspopup="menu" aria-expanded="false" aria-controls="hist-menu">⋯</button>
+        <div id="hist-menu" role="menu" hidden>
+          <button id="clear-hist" role="menuitem" type="button" class="hi-menu-danger">Effacer l’historique…</button>
+        </div>
+      </div>
     </div>
   </header>
-  <p id="hist-nouser" class="hidden">Indiquez d'abord votre pseudo chess.com dans <a href="#/settings/profile">Paramètres → Profil chess.com</a>.</p>
+  <p id="hist-nouser" class="hidden">Indiquez d’abord votre pseudo chess.com dans <a href="#/settings/profile">Paramètres → Profil chess.com</a>.</p>
   <p id="load-progress" class="muted small">Seules les parties terminées sont récupérées (jamais une partie en cours).</p>
+  <div id="hist-todo" class="hi-bandeau" role="status" hidden>
+    <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16v.5"/></svg>
+    <span class="hi-bandeau-t"><b id="hist-todo-n"></b> <span>Sans analyse, elles n’alimentent ni la révision ni vos axes de travail.</span></span>
+    <button id="multi" class="btn primary" type="button" disabled>Tout analyser</button>
+  </div>
   <p id="batch-progress" class="small hidden" role="status"></p>
-  <section class="card hist-filters" aria-label="Filtres">
-    <div class="fcol grow"><label for="filter" class="lbl-up">Adversaire</label>
-      <input id="filter" type="search" placeholder="Rechercher un pseudo" autocomplete="off"></div>
-    <div class="fcol grow2"><span class="lbl-up" id="lbl-cad">Cadence</span>
-      <div id="tc" class="segctl" role="group" aria-labelledby="lbl-cad">
+  <section class="hi-liste" aria-label="Liste des parties">
+    <div class="hi-filtres" role="group" aria-label="Filtres">
+      <div class="hi-recherche">
+        <label for="filter" class="sr-only">Rechercher un adversaire ou une ouverture</label>
+        <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg>
+        <input id="filter" type="search" placeholder="Adversaire ou ouverture…" autocomplete="off">
+      </div>
+      <div id="tc" class="segctl" role="group" aria-label="Cadence">
         <button class="chip" data-tc="" aria-pressed="true">Toutes</button>
         <button class="chip hidden" data-tc="ultraBullet" data-rare aria-pressed="false">UltraBullet</button>
         <button class="chip" data-tc="bullet" aria-pressed="false">Bullet</button>
@@ -68,22 +82,30 @@
         <button class="chip" data-tc="rapid" aria-pressed="false">Rapide</button>
         <button class="chip hidden" data-tc="classical" data-rare aria-pressed="false">Classique</button>
         <button class="chip" data-tc="daily" aria-pressed="false">Par jour</button>
-      </div></div>
-    <div class="fcol grow hidden" id="hist-site-col"><label for="hist-site" class="lbl-up">Site</label>
-      <select id="hist-site"><option value="">Tous les sites</option><option value="chesscom">chess.com</option><option value="lichess">Lichess</option></select></div>
-    <div class="fcol grow"><label for="op" class="lbl-up">Ouverture</label>
-      <select id="op" title="Ouverture jouée (parties analysées)"><option value="">Toutes les ouvertures</option></select></div>
-    <span id="count" class="muted fcount" role="status" aria-live="polite"></span>
-  </section>
-  <section class="card hist-table">
+      </div>
+      <label class="sr-only" for="op">Ouverture</label>
+      <select id="op" class="hi-select"><option value="">Ouverture : toutes</option></select>
+      <span id="hist-site-col" class="hidden"><label class="sr-only" for="hist-site">Source</label>
+        <select id="hist-site" class="hi-select"><option value="">Source : toutes</option><option value="chesscom">chess.com</option><option value="lichess">Lichess</option></select></span>
+      <label class="sr-only" for="hist-res">Résultat</label>
+      <select id="hist-res" class="hi-select"><option value="">Résultat : tous</option><option value="win">Victoires</option><option value="draw">Nulles</option><option value="loss">Défaites</option></select>
+    </div>
+    <div class="hi-compte small"><span id="count" class="muted" role="status" aria-live="polite"></span><button id="hist-reset" type="button" class="link" hidden>Effacer les filtres</button></div>
     <div class="table-wrap">
     <table id="games" role="table" aria-label="Historique des parties">
-      <thead><tr role="row"><th role="columnheader" scope="col" class="c-date">Date</th><th role="columnheader" scope="col" class="c-tc">Cadence</th><th role="columnheader" scope="col" class="c-me">Moi</th><th role="columnheader" scope="col" class="c-opp">Adversaire</th><th role="columnheader" scope="col" class="c-res">Résultat</th><th role="columnheader" scope="col" class="c-acc">Précision</th></tr></thead>
+      <thead><tr role="row"><th role="columnheader" scope="col" class="c-date">Date</th><th role="columnheader" scope="col" class="c-tc">Cadence</th><th role="columnheader" scope="col" class="c-opp">Adversaire</th><th role="columnheader" scope="col" class="c-res">Résultat</th><th role="columnheader" scope="col" class="c-acc">Précision</th><th role="columnheader" scope="col" class="c-ouv">Ouverture</th><th role="columnheader" scope="col" class="c-ana">Analyse</th></tr></thead>
       <tbody role="rowgroup"></tbody>
     </table>
     </div>
     <div id="hist-state" class="hstate hidden"></div>
-    <button id="more" class="btn hidden">Afficher plus</button>
+    <nav class="hi-pages" aria-label="Pagination" id="hist-pages" hidden>
+      <span id="hist-range" class="muted mono small"></span>
+      <button id="hist-prev" class="btn" type="button">Précédentes</button>
+      <button id="more" class="btn" type="button">Suivantes</button>
+    </nav>
+  </section>
+  <section id="hist-ensuite" class="pg-ensuite" aria-labelledby="hist-ensuite-t" hidden>
+    <h2 id="hist-ensuite-t" class="lbl-up">Et ensuite</h2><span class="pg-ensuite-liens"></span>
   </section>
 </main>
 

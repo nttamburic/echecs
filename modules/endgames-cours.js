@@ -210,7 +210,7 @@ export function monterCours(zone) {
 
   function afficherEtude(s, position) {
     etude = s;
-    local.set('finaleDerniere', JSON.stringify({ id: s.id, titre: titre(s) })); // « Reprendre » sur l'accueil
+    local.set('finaleDerniere', JSON.stringify({ id: s.id, titre: titre(s), fen: s.nodes?.[0]?.fen || null, orientation: s.orientation || 'w' })); // « Reprendre » sur l'accueil
     noeuds = arbre(s);
     ply = 0;
     ligne = [0];

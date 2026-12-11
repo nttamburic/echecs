@@ -211,6 +211,9 @@ const ACTIONS = {
   conversion: [['#/revision', 'Convertir l’avantage']],
   ouverture: [['#/openings', 'Travailler mon répertoire']],
 };
+// Exercice proposé pour un axe (accueil) : [lien, libellé].
+export const actionAxe = (cle) => ACTIONS[cle]?.[0] || ['#/stats', 'Voir le détail dans les statistiques'];
+
 const CONSEILS = {
   manque: 'Gardez une réserve : jouez plus vite les coups évidents et les reprises, et vérifiez votre pendule à mi-partie.',
   vite: 'Avant de jouer, regardez les échecs, les prises et les menaces de l’adversaire en réponse à votre coup.',

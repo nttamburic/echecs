@@ -1,0 +1,114 @@
+/* =====================================================================
+   Chess Journey — pages.css : écrans repris de la maquette « UI finale ».
+   Motifs communs (en-tête avec fil d'Ariane, « Et ensuite ») puis un bloc
+   par écran. Chargée après nav.css. Couleurs : jetons de tokens.css.
+   ===================================================================== */
+
+/* ---- En-tête de page : fil d'Ariane, titre serif, sous-titre, actions ---- */
+.pg-head { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 16px; margin: 0 0 20px; }
+.pg-titre { flex: 1; min-width: 280px; }
+.pg-titre h1 { margin: 6px 0 4px; font: 400 var(--fs-display)/var(--lh-display) var(--font-serif); letter-spacing: -.01em; color: var(--text-strong); }
+.pg-titre p { margin: 0; }
+.pg-ariane a { color: inherit; text-decoration: none; }
+@media (hover: hover) { .pg-ariane a:hover { color: var(--text-strong); text-decoration: underline; } }
+.pg-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.pg-actions .btn svg { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+
+/* ---- « Et ensuite » : la suite logique, en pointillés ---- */
+.pg-ensuite { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; margin-top: 20px; padding: 14px 18px; border-radius: 14px; border: 1px dashed var(--border-strong); }
+.pg-ensuite h2 { margin: 0; }
+.pg-ensuite-liens { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
+.pg-ensuite a { font-weight: 600; }
+
+/* ---- Historique ---- */
+#home-view.hi { max-width: 1120px; }
+#home-view #load-progress { margin: 0 0 12px; }
+#home-view #load-progress:empty { display: none; }
+.hi-menu { position: relative; }
+.hi-more { min-width: var(--tap); padding: 0 12px; font-size: 18px; letter-spacing: 1px; }
+#hist-menu { position: absolute; right: 0; top: calc(100% + 6px); z-index: 20; min-width: 220px; padding: 6px; background: var(--surface-1); border: 1px solid var(--border); border-radius: 14px; box-shadow: var(--shadow-pop); }
+#hist-menu[hidden] { display: none; }
+#hist-menu [role="menuitem"] { display: flex; align-items: center; width: 100%; min-height: 40px; padding: 0 12px; border: 0; border-radius: 8px; background: none; font: 500 14.5px/1 var(--font); color: var(--text); text-align: left; cursor: pointer; }
+#hist-menu .hi-menu-danger { color: var(--danger-text); }
+@media (hover: hover) { #hist-menu [role="menuitem"]:hover { background: var(--danger-bg); } }
+#hist-menu [role="menuitem"][hidden], #hist-menu .hidden { display: none; }
+
+.hi-bandeau { display: flex; align-items: center; gap: 14px; padding: 12px 16px; margin: 0 0 20px; border-radius: 14px; background: var(--info-bg-strong); color: var(--text); }
+.hi-bandeau[hidden] { display: none; }
+.hi-bandeau svg { flex: none; fill: none; stroke: var(--focus); stroke-width: 1.8; stroke-linecap: round; }
+.hi-bandeau-t { flex: 1; min-width: 0; }
+.hi-bandeau-t b { font-weight: 600; }
+.hi-bandeau-t span { color: var(--text-soft); }
+.hi-bandeau .btn { min-height: 40px; flex: none; }
+#home-view #batch-progress { margin: 0 0 20px; }
+
+.hi-liste { background: var(--surface-1); border-radius: var(--r-lg); box-shadow: var(--shadow-card); padding: 16px 20px 8px; }
+.hi-filtres { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding-bottom: 14px; }
+.hi-recherche { position: relative; flex: 1; min-width: 220px; }
+.hi-recherche svg { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); fill: none; stroke: var(--text-muted); stroke-width: 1.8; stroke-linecap: round; pointer-events: none; }
+#home-view .hi-recherche input { width: 100%; height: 40px; min-height: 40px; padding: 0 14px 0 38px; border-radius: 10px; background: var(--surface-1); }
+#home-view .hi-filtres .segctl { padding: 3px; flex-wrap: nowrap; }
+#home-view .hi-filtres .segctl .chip { min-height: 32px; padding: 0 14px; font-size: 13.5px; }
+#home-view .hi-select { width: auto; min-height: 36px; height: 36px; padding: 0 34px 0 12px; font-size: 13.5px; background-position: right 10px center; background-size: 16px 16px; max-width: 240px; }
+.hi-compte { display: flex; align-items: center; gap: 10px; padding: 0 0 10px; }
+.hi-compte b { color: var(--text-strong); font-weight: 400; }
+.hi-compte .link { border: 0; background: none; padding: 0; color: var(--link); font: 600 13px/1 var(--font); cursor: pointer; }
+
+#home-view #games { width: 100%; margin: 0; border-collapse: separate; border-spacing: 0; font-size: 14px; table-layout: fixed; }
+#home-view #games th { padding: 10px 12px; border: 0; border-bottom: 1px solid var(--border); font: 400 11px/16px var(--font-mono); letter-spacing: .08em; text-transform: uppercase; color: var(--text-muted); text-align: left; }
+#home-view #games td { height: 52px; padding: 0 12px; border: 0; border-bottom: 1px solid var(--line); vertical-align: middle; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#home-view #games tbody tr:last-child td { border-bottom: 0; }
+#home-view #games .c-date { width: 11%; } #home-view #games .c-tc { width: 10%; } #home-view #games .c-opp { width: 23%; }
+#home-view #games .c-res { width: 9%; } #home-view #games .c-acc { width: 14%; } #home-view #games .c-ouv { width: 21%; } #home-view #games .c-ana { width: 12%; }
+#home-view #games td.c-date { color: var(--text-muted); font-size: 13px; }
+#home-view #games td.c-opp b { font-weight: 600; color: var(--text-strong); }
+#home-view #games td.c-opp .mono { font-size: 12.5px; }
+#home-view #games .cdot { width: 16px; height: 16px; vertical-align: -3px; margin-right: 6px; }
+#home-view #games td.c-ouv { color: var(--opening); }
+#home-view #games .csite { font-size: 12px; }
+.hi-res { display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; border-radius: 8px; font: 700 12.5px/1 var(--font); }
+.hi-res.win { background: var(--ok-bg); color: var(--ok-text); } .hi-res.draw { background: var(--surface-3); color: var(--text-soft); } .hi-res.loss { background: var(--bad-bg); color: var(--bad-text); }
+.hi-jauge { display: inline-flex; align-items: center; gap: 8px; }
+.hi-jauge i { display: block; width: 56px; height: 6px; border-radius: var(--r-pill); background: var(--surface-3); overflow: hidden; }
+.hi-jauge b { display: block; height: 100%; background: var(--accent); border-radius: var(--r-pill); }
+.hi-attente { display: inline-block; font: 400 12px/1 var(--font-mono); color: var(--focus); background: var(--info-bg-strong); border-radius: var(--r-pill); padding: 5px 8px; }
+.hi-attente.encours { color: var(--text-soft); background: var(--surface-3); }
+@media (hover: hover) { #home-view #games tbody tr[data-id]:hover td { background: var(--surface-2); } }
+#home-view #games tbody tr[data-id]:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
+#home-view #games tr.skel td { height: 52px; }
+
+.hi-pages { display: flex; align-items: center; gap: 8px; padding: 14px 0 10px; border-top: 1px solid var(--border); }
+.hi-pages[hidden] { display: none; }
+.hi-pages > span { flex: 1; }
+.hi-pages .btn { min-height: 40px; }
+
+/* portable : on resserre, l'ouverture passe sous l'adversaire */
+@media (max-width: 1100px) {
+  #home-view #games .c-ouv { display: none; }
+  #home-view #games .c-opp { width: 30%; }
+}
+/* téléphone : cartes */
+@media (max-width: 760px) {
+  .pg-titre h1 { font-size: var(--fs-title); line-height: var(--lh-title); }
+  .pg-head { gap: 10px; margin-bottom: 14px; }
+  .pg-ariane { display: none; }
+  .hi-bandeau { flex-wrap: wrap; gap: 10px; }
+  .hi-bandeau .btn { width: 100%; }
+  .hi-liste { padding: 12px 12px 4px; background: transparent; box-shadow: none; padding: 0; }
+  .hi-filtres .segctl { order: 2; width: 100%; overflow-x: auto; }
+  #home-view .hi-select { flex: 1 1 140px; max-width: none; min-height: var(--tap); height: var(--tap); }
+  #home-view #games { table-layout: auto; }
+  #home-view #games tbody tr { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; grid-template-areas: "res opp acc" "res meta ana"; gap: 2px 12px; align-items: center;
+    padding: 12px 14px; margin-top: 8px; background: var(--surface-1); border-radius: var(--r-lg); box-shadow: var(--shadow-card); }
+  #home-view #games td { height: auto; padding: 0; border: 0; width: auto !important; }
+  #home-view #games td.c-res { grid-area: res; }
+  #home-view #games td.c-opp { grid-area: opp; }
+  #home-view #games td.c-acc { grid-area: acc; text-align: right; }
+  #home-view #games td.c-ana { grid-area: ana; text-align: right; font-size: 12.5px; }
+  #home-view #games td.c-date { grid-area: meta; font-size: 12.5px; }
+  #home-view #games td.c-tc, #home-view #games td.c-ouv { display: none; }
+  #home-view .hi-jauge i { display: none; }
+  #home-view #games tr.skel { display: block; padding: 0; box-shadow: none; background: none; }
+  .hi-pages { border-top: 0; }
+  .pg-ensuite { padding: 12px 14px; }
+}

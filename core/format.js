@@ -20,6 +20,12 @@ export function fmtEval(cp, mate = null) {
   return (v > 0 ? '+' : '') + signed(dec(v, 1));
 }
 
+/** Entier, milliers séparés par une espace fine insécable. fmtInt(1612) → 1 612 */
+export function fmtInt(x) {
+  const n = Math.round(Number(x) || 0);
+  return (n < 0 ? MINUS : '') + String(Math.abs(n)).replace(/\B(?=(\d{3})+(?!\d))/g, NNBSP);
+}
+
 /** Pourcentage. fmtPct(71.84, 1) → 71,8 % ; fmtPct(52.4) → 52 % */
 export function fmtPct(x, digits = 0) {
   return dec(x, digits) + NNBSP + '%';
