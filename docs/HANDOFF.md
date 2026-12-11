@@ -174,3 +174,17 @@ Chaque étape est livrable seule et ne casse pas les suivantes.
 - Jeux de pièces alternatifs (D2).
 - Écran Puzzles final (projection seulement).
 - Sons : spécifiés sur la planche BoardInteractions (désactivables dans Paramètres › Interface), à faire en fin de projet.
+
+---
+
+## Navigation « UI finale » (canevas « Chess Journey · UI », page « UI finale »)
+
+Implémentée dans `core/nav-model.js` (carte des espaces, testée par `tests/navigation.test.js`), `core/nav.js` (DOM, palette, raccourcis, compteurs) et `nav.css`.
+
+- **5 espaces + Paramètres** : Aujourd’hui · Mes parties (Historique, Statistiques, Erreurs) · S’entraîner (Révision, Puzzles, Finales) · Répertoire (Ouvertures, Études) · Jouer (Contre Maia, Analyse libre).
+- **≥ 1280 px** : barre latérale de 236 px en arbre, bouton « Rechercher… Ctrl K », état de synchro écrit à côté de Paramètres.
+- **761–1279 px en paysage** : rail de 76 px, libellé court sous l’icône ; les sous-pages s’ouvrent à côté au survol, au focus ou avec la flèche droite.
+- **Téléphone et tablette en portrait** : en-tête (titre de l’espace, recherche, réglages), contrôle segmenté des sous-pages, barre d’onglets en bas. Les vues à échiquier masquent la barre d’onglets et affichent un bouton retour. Le mobile paysage garde la bande de 48 px et le tiroir.
+- **Clavier** : `Ctrl K` palette (écrans, actions, répertoires, études, parties), `G` puis `A P E R J ,` pour changer d’espace, `?` liste des raccourcis.
+- **Pastilles** : Aujourd’hui = nombre de tâches (événement `cj:taches` émis par l’accueil), Révision = positions à rejouer, Ouvertures = coups dus. Un espace rouvre la dernière sous-page visitée pendant la session.
+- **Pas encore repris** : les maquettes détaillées de chaque écran (fil d’Ariane, « Et ensuite », nouvelles mises en page d’Historique, Statistiques, Erreurs, etc.).

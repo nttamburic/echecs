@@ -24,14 +24,15 @@ import * as endgamePuzzles from './modules/endgames-puzzles.js';
 import * as revision from './modules/revision.js';
 import * as stats from './modules/stats.js';
 import { oublierSiAilleurs } from './core/puzzle-reprise.js';
+import * as nav from './core/nav.js';
 
 const VIEWS = ['accueil', 'home', 'game', 'play', 'free', 'setup', 'studies', 'study', 'openings', 'rep', 'train', 'model', 'puzzles', 'puzzle', 'puzzletheme', 'puzzlerec', 'strategy', 'endgames', 'endgame', 'endgamepz', 'revision', 'exercice', 'stats', 'settings'];
 const MODULES = []; // modules pas encore livrés
 
 export function showView(v, tab = v === 'home' || v === 'game' ? 'games' : v === 'setup' ? 'free' : v) {
   for (const name of VIEWS) $(`#${name}-view`).classList.toggle('hidden', name !== v);
-  $$('#sidebar nav a').forEach((a) => a.classList.toggle('active', a.dataset.tab === tab));
   document.body.dataset.view = v;
+  nav.marquer(v, tab);
   closeMenu();
   window.scrollTo(0, 0);
 }
@@ -112,7 +113,7 @@ function route() {
 // ---- menu latéral sur téléphone (tiroir) ----
 function openMenu() {
   document.body.classList.add('menu-open'); $('#menu-btn').setAttribute('aria-expanded', 'true');
-  setTimeout(() => { const a = $('#sidebar nav a.active') || $('#sidebar nav a'); if (a) a.focus(); }, 0);
+  setTimeout(() => { const a = $('#sidebar nav a.active') || $('#sidebar .nv-g.on .nv-top') || $('#sidebar nav a'); if (a) a.focus(); }, 0);
 }
 function closeMenu() {
   const was = document.body.classList.contains('menu-open');
@@ -127,6 +128,7 @@ let lastErr = null, lastConflicts = 0;
 function markSync(st) {
   const kind = st.conflicts.length ? 'conflict' : st.running ? 'running' : st.error ? (st.offline ? 'offline' : 'error') : '';
   const label = { conflict: 'conflit à résoudre', running: 'synchronisation en cours', error: 'erreur de synchronisation : ' + st.error, offline: 'hors ligne, synchronisation en attente' }[kind];
+  nav.marquerSync(kind);
   const tab = $('#sidebar a[data-tab="settings"]');
   for (const el of [tab, $('#menu-btn')]) { if (kind) el.dataset.sync = kind; else delete el.dataset.sync; }
   tab.title = label ? 'Paramètres (' + label + ')' : 'Paramètres';
@@ -182,6 +184,7 @@ function markOnline() {
 
 async function init() {
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).catch(() => {});
+  nav.init();
   $('#menu-btn').onclick = () => (document.body.classList.contains('menu-open') ? closeMenu() : openMenu());
   $('#scrim').onclick = closeMenu;
   applyBoardPrefs();
@@ -195,6 +198,7 @@ async function init() {
   markOnline();
   loadConflicts();
   await analyse.init();
+  nav.brancherRetourPartie();
   play.init();
   window.addEventListener('hashchange', route);
   route();

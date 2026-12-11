@@ -45,6 +45,7 @@ const S = {
 export const getUser = () => S.user;
 export const getProfilLichess = () => ({ ...S.lichess });
 export const getGames = () => S.games;
+export const getIndex = () => S.index || {};
 export const isLoadingGames = () => S.busy;
 
 // ------------------------------------------------------------------ accueil

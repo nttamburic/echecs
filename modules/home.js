@@ -21,6 +21,7 @@ import { chargerFile } from '../core/revision-store.js';
 import { TITRES } from '../core/axes.js';
 import { aUnPseudo, nomsJoueur, nomCadence } from '../core/joueur.js';
 import { axesActuels, constatAxe } from './stats.js';
+import { ICONES, svg } from '../core/nav-model.js';
 
 const ISSUES = { win: 'Victoire', draw: 'Nulle', loss: 'Défaite' };
 const plural = (n, s) => `${n} ${s}${n > 1 ? 's' : ''}`;
@@ -113,10 +114,10 @@ function bienvenue() {
     { titre: 'Ajouter un jeton Lichess', detail: 'Facultatif : nécessaire pour l’explorateur d’ouvertures.', fait: lichessCfg.connected, action: 'Configurer', href: '#/settings/connection' },
   ];
   const libres = [
-    ['#/study', 'Étude', 'Créer une étude ou importer un PGN'],
+    ['#/study', 'Études', 'Créer une étude ou importer un PGN'],
     ['#/endgames', 'Finales', '120 études commentées'],
     ['#/puzzles', 'Puzzles', 'Par thème ou en cycles Woodpecker'],
-    ['#/play', 'Jouer', 'Une partie contre Maia'],
+    ['#/play', 'Contre Maia', 'Une partie contre un adversaire humain'],
   ];
   return `
     <header class="ac-head"><div><h1 class="page-title">Bienvenue sur Chess Journey</h1>
@@ -143,6 +144,8 @@ function blocTaches(d) {
     erreurs: d.joueur ? H.revision : 0,
     parties: d.joueur && !d.chargement ? aAnalyser(d.jeux, d.index) : 0,
   });
+  // Même compteur dans la navigation (pastille d’« Aujourd’hui ») que sur la page.
+  window.dispatchEvent(new CustomEvent('cj:taches', { detail: liste.length }));
   const corps = liste.length ? `<ul class="ac-lignes">${liste.map((t, i) => {
     const cls = `ac-action${i === 0 ? ' primaire' : ''}`;
     const nom = `aria-label="${esc(`${t.action} : ${t.n} ${t.titre}`)}"`;
@@ -228,24 +231,23 @@ function blocProgression(d) {
   return `<section class="ac-bloc ac-progres" aria-labelledby="ac-progres-t"><div class="ac-titre"><h2 id="ac-progres-t">Progression</h2><a class="small" href="#/stats">Statistiques</a></div><div class="ac-corps">${html || '<p class="muted small">Vos résultats apparaîtront ici.</p>'}</div></section>`;
 }
 
-// Les icônes sont celles du menu : une seule source.
+// Les icônes sont celles de la navigation (core/nav-model.js) : une seule source.
 function blocModules(d) {
   const o = d.ouvertures;
   const modules = [
-    ['play', 'Jouer', 'Contre Maia, de 600 à 2 800 Elo'],
+    ['play', 'Contre Maia', 'Un adversaire humain, de 600 à 2 800 Elo'],
     ['free', 'Analyse libre', 'Une position ou une idée à tester'],
-    ['study', 'Étude', d.etudes.length ? `${plural(d.etudes.length, 'étude')} · import PGN` : 'Créer ou importer un PGN'],
+    ['study', 'Études', d.etudes.length ? `${plural(d.etudes.length, 'étude')} · import PGN` : 'Créer ou importer un PGN'],
     ['openings', 'Ouvertures', o?.repertoires ? `${plural(o.repertoires, 'répertoire')} · ${plural(o.coups, 'coup')}` : 'Construire votre répertoire'],
     ['puzzles', 'Puzzles', 'Woodpecker, thèmes, recommandés'],
-    ['strategy', 'Erreurs stratégiques', d.erreurs ? `${plural(d.erreurs, 'erreur')} sur les ${d.periode} derniers jours` : 'Les plans manqués dans vos parties'],
+    ['strategy', 'Erreurs', d.erreurs ? `${plural(d.erreurs, 'erreur')} sur les ${d.periode} derniers jours` : 'Les plans manqués dans vos parties'],
     ['endgames', 'Finales', '120 études, puzzles, vos finales'],
     ['stats', 'Statistiques', 'Votre progression sur 30 ou 90 jours'],
-    ['games', 'Historique des parties', 'Vos parties chess.com et Lichess'],
+    ['games', 'Historique', 'Vos parties chess.com et Lichess'],
   ];
   return `<section aria-labelledby="ac-modules-t"><h2 id="ac-modules-t" class="ac-h2">Tous les modules</h2>
     <div class="ac-modules">${modules.map(([k, nom, desc]) => {
-      const icone = document.querySelector(`#sidebar a[data-tab="${k}"] svg`);
-      return `<a class="ac-module" href="#/${k}">${icone ? icone.outerHTML : ''}<span><b>${nom}</b><span class="muted small">${desc}</span></span></a>`;
+      return `<a class="ac-module" href="#/${k}">${ICONES[k] ? svg(ICONES[k], 24) : ''}<span><b>${nom}</b><span class="muted small">${desc}</span></span></a>`;
     }).join('')}</div></section>`;
 }
 
@@ -254,7 +256,7 @@ function page(d) {
   const date = new Date().toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' });
   return `
     <header class="ac-head">
-      <div><h1 class="page-title">Accueil</h1>
+      <div><h1 class="page-title">Aujourd’hui</h1>
         <p class="muted"><span class="ac-date">${date}</span>${d.joueur ? ` · ${esc(nomsJoueur(d.user))}` : ''} · <span id="ac-sync">${ligneSync()}</span></p></div>
       <div class="ac-boutons"><a class="btn" href="#/free">Analyse libre</a><a class="btn" href="#/play">Jouer contre Maia</a></div>
     </header>
@@ -282,14 +284,14 @@ async function rendre() {
 const rafraichir = () => { clearTimeout(H.timer); H.timer = setTimeout(rendre, 500); };
 
 export function show(el) {
-  $('#topbar-soon').textContent = 'Accueil';
+  $('#topbar-soon').textContent = 'Aujourd’hui';
   if (!H.el) {
     H.el = el;
     H.offStore = store.onChange(rafraichir);
     H.offSync = onSync(() => { const s = $('#ac-sync'); if (s) s.textContent = ligneSync(); });
     window.addEventListener('cj:games', rafraichir);
   }
-  if (!el.firstChild) el.innerHTML = '<h1 class="page-title">Accueil</h1><p class="muted" role="status">Chargement…</p>';
+  if (!el.firstChild) el.innerHTML = '<h1 class="page-title">Aujourd’hui</h1><p class="muted" role="status">Chargement…</p>';
   return rendre();
 }
 
